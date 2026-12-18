@@ -9,13 +9,14 @@ import type { ZipRequest } from "./zip.protocol";
 export const zipSchema = z.strictObject({
   filename: z.string().trim().min(5).max(120)
     .refine((name) => name.toLowerCase().endsWith(".zip") && name === uniqueZipNames([name])[0], "Use a safe, portable .zip filename.")
-    .default("stepfold.zip"),
+    .default("stepfold.zip").describe("Archive filename"),
 });
 export type ZipConfig = z.infer<typeof zipSchema>;
 
 export const zipTool: ToolDefinition<ZipConfig> = {
   id: "create-zip", name: "Create ZIP", description: "Bundle files into a single downloadable ZIP archive.",
   accepts: "*", produces: ["zip"], schema: zipSchema,
+  defaultConfig: { filename: "stepfold.zip" },
   async execute(inputs, config, context) {
     if (!inputs.length || inputs.length > MAX_ZIP_ENTRIES || inputs.reduce((total, input) => total + input.size, 0) > MAX_ZIP_INPUT_BYTES) {
       throw new WorkflowError("RESOURCE_LIMIT", "ZIP supports up to 50 files and 48 MiB of input data.");

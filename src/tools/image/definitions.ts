@@ -9,14 +9,14 @@ import {
 import type { ImageOperation, ImageRequest } from "./image.protocol";
 
 export const resizeSchema = z.strictObject({
-  maxWidth: z.number().int().min(1).max(MAX_RESIZE_SIDE),
-  maxHeight: z.number().int().min(1).max(MAX_RESIZE_SIDE),
-  allowUpscale: z.boolean().default(false),
-  quality: z.number().min(0.1).max(1).default(0.9),
+  maxWidth: z.number().int().min(1).max(MAX_RESIZE_SIDE).describe("Maximum width"),
+  maxHeight: z.number().int().min(1).max(MAX_RESIZE_SIDE).describe("Maximum height"),
+  allowUpscale: z.boolean().default(false).describe("Allow upscaling"),
+  quality: z.number().min(0.1).max(1).default(0.9).describe("Encoding quality (JPEG/WebP)"),
 });
 export const convertSchema = z.strictObject({
-  format: z.enum(IMAGE_MIMES),
-  quality: z.number().min(0.1).max(1).default(0.9),
+  format: z.enum(IMAGE_MIMES).describe("Output format"),
+  quality: z.number().min(0.1).max(1).default(0.9).describe("Encoding quality (JPEG/WebP)"),
 });
 export type ResizeConfig = z.infer<typeof resizeSchema>;
 export type ConvertConfig = z.infer<typeof convertSchema>;
@@ -65,11 +65,13 @@ async function processBatch(inputs: readonly Artifact[], operation: ImageOperati
 export const resizeTool: ToolDefinition<ResizeConfig> = {
   id: "image-resize", name: "Resize image", description: "Fit static PNG, JPEG or WebP images within an aspect-ratio-preserving bounding box.",
   accepts: ["image"], produces: ["image"], schema: resizeSchema,
+  defaultConfig: { maxWidth: 800, maxHeight: 800, allowUpscale: false, quality: 0.9 },
   execute: (inputs, config, context) => processBatch(inputs, { type: "resize", ...config }, context),
 };
 
 export const convertTool: ToolDefinition<ConvertConfig> = {
   id: "image-convert", name: "Convert image", description: "Re-encode static images as PNG, JPEG or WebP.",
   accepts: ["image"], produces: ["image"], schema: convertSchema,
+  defaultConfig: { format: "image/webp", quality: 0.9 },
   execute: (inputs, config, context) => processBatch(inputs, { type: "convert", ...config }, context),
 };

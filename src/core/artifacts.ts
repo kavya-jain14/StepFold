@@ -1,6 +1,25 @@
 import { WorkflowError } from "./errors";
 
-export type ArtifactKind = "image" | "pdf" | "zip" | "file";
+/** Classification describes artifacts, not whether a processing tool is available. */
+export const ARTIFACT_KINDS = ["image", "pdf", "zip", "audio", "video", "document", "presentation", "spreadsheet", "file"] as const;
+export type ArtifactKind = typeof ARTIFACT_KINDS[number];
+
+const SPECIFIC_MIME_KINDS: Readonly<Record<string, ArtifactKind>> = Object.freeze({
+  "application/pdf": "pdf",
+  "application/zip": "zip",
+  "application/x-zip-compressed": "zip",
+  "application/msword": "document",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "document",
+  "application/vnd.oasis.opendocument.text": "document",
+  "application/rtf": "document",
+  "application/vnd.ms-powerpoint": "presentation",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation": "presentation",
+  "application/vnd.oasis.opendocument.presentation": "presentation",
+  "application/vnd.ms-excel": "spreadsheet",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "spreadsheet",
+  "application/vnd.oasis.opendocument.spreadsheet": "spreadsheet",
+  "text/csv": "spreadsheet",
+});
 
 /** Serializable, immutable metadata; never embeds Blob contents or object URLs. */
 export interface Artifact {
@@ -36,10 +55,11 @@ export interface ArtifactStore {
 }
 
 export function classifyMime(mimeType: string): ArtifactKind {
-  if (mimeType.startsWith("image/")) return "image";
-  if (mimeType === "application/pdf") return "pdf";
-  if (mimeType === "application/zip" || mimeType === "application/x-zip-compressed") return "zip";
-  return "file";
+  const mime = mimeType.toLowerCase();
+  if (mime.startsWith("image/")) return "image";
+  if (mime.startsWith("audio/")) return "audio";
+  if (mime.startsWith("video/")) return "video";
+  return Object.hasOwn(SPECIFIC_MIME_KINDS, mime) ? SPECIFIC_MIME_KINDS[mime]! : "file";
 }
 
 function describe(draft: ArtifactDraft, maxFileBytes: number): Omit<Artifact, "id"> {

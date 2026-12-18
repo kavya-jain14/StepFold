@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { WorkflowError } from "./errors";
-import { TOOL_ID, type PreparedTool, type ToolRegistry } from "./registry";
+import { TOOL_ID, type PreparedTool, type ToolRegistry, type JsonValue } from "./registry";
 import type { ArtifactKind } from "./artifacts";
 
 export const WORKFLOW_VERSION = 1;
@@ -34,7 +34,7 @@ export interface PlannedStep {
 }
 
 /** Bound depth and structure before recursive schema parsing. Reject non-JSON objects, accessors and cycles. */
-function assertJson(value: unknown): void {
+export function assertWorkflowJson(value: unknown): asserts value is JsonValue {
   let nodes = 0;
   let characters = 0;
   function walk(item: unknown, depth: number): void {
@@ -77,7 +77,7 @@ export function validateWorkflow(value: unknown, registry: ToolRegistry): Workfl
 }
 
 function validateAndPrepare(value: unknown, registry: ToolRegistry) {
-  assertJson(value);
+  assertWorkflowJson(value);
   const parsed = workflowSchema.safeParse(value);
   if (!parsed.success) {
     throw new WorkflowError("INVALID_WORKFLOW", parsed.error.issues.map((issue) =>

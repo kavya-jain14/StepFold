@@ -30,3 +30,11 @@ Final local verification (2026-12-18): lint passed (ESLint 10), strict typecheck
 - No external or non-GET HTTP requests observed during the tested pipeline.
 - Clean npm installation, lint, strict typecheck and production build passed locally; npm audit reported zero vulnerabilities. The local Playwright suite used Chromium 158 through the existing executable override; CI uses its standard managed browser.
 - Scope: M2 only. No production UI, general editor, local persistence, standalone public pages, deployment or additional tools. Browser codec support may vary; require cross-browser verification before public release.
+
+# M3 verification — 2026-12-18
+
+- Implemented the vanilla Zustand workflow session, registry-derived validated defaults, JSON-safe draft configuration, stable ID-based operations, input/result lifecycle, execution hooks and a gated dnd-kit development editor. Extended MIME categories for future adapter registration without changing the execution engine or advertising those processors.
+- 66 Vitest tests passed across 9 files. New tests include config transforms and defaults, invalid drafts, preflight incompatibility, metadata-only state, input retention, failure/cancellation cleanup, output URL revocation, concurrent-run/edit locking, and stale asynchronous completion after reset.
+- 11 Chromium E2E tests passed, including the 7 previous M0–M2 tests and 4 new M3 tests: dynamic configuration and keyboard reordering then a real image ZIP download; pointer drag and accessible Up/Down/Remove controls; mixed-category image/CSV ZIP with exact original bytes; cancellation with retained inputs and a subsequent successful run.
+- Clean dependency install, lint, strict type-check, production build, local Chromium regression suite and npm audit (zero reported vulnerabilities) passed. CI runs the same verification using the managed Playwright browser.
+- The M3 route is for development verification only. No production UI, PDF processing, remaining image/file tools, workflow persistence/import-export UI, conditional execution, public tool pages or deployment. See [product roadmap](product-roadmap.md) for the expanded long-term vision and locked V1 scope.

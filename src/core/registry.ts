@@ -1,6 +1,8 @@
-import type { z } from "zod";
-import type { Artifact, ArtifactDraft, ArtifactKind } from "./artifacts";
+import { z } from "zod";
+import { ARTIFACT_KINDS, type Artifact, type ArtifactDraft, type ArtifactKind } from "./artifacts";
 import { WorkflowError } from "./errors";
+
+export type JsonValue = z.infer<ReturnType<typeof z.json>>;
 
 export const TOOL_ID = /^[a-z][a-z0-9-]{0,63}$/;
 
@@ -22,6 +24,8 @@ export interface ToolContext {
 
 export interface ToolDefinition<Config> extends ToolMetadata {
   readonly schema: z.ZodType<Config>;
+  /** Valid initial configuration for editors. Optional for non-editor adapters. */
+  readonly defaultConfig?: JsonValue;
   execute(inputs: readonly Artifact[], config: Config, context: ToolContext): Promise<readonly ArtifactDraft[]>;
 }
 
@@ -33,10 +37,11 @@ export interface PreparedTool {
 export interface RegisteredTool {
   readonly metadata: ToolMetadata;
   readonly schema: z.ZodType<unknown>;
+  createDefaultConfig(): JsonValue;
   prepare(config: unknown): PreparedTool;
 }
 
-const KINDS = new Set<ArtifactKind>(["image", "pdf", "zip", "file"]);
+const KINDS = new Set<ArtifactKind>(ARTIFACT_KINDS);
 
 function validateKinds(values: readonly ArtifactKind[]): void {
   if (values.length === 0 || new Set(values).size !== values.length || values.some((value) => !KINDS.has(value))) {
@@ -61,9 +66,24 @@ export class ToolRegistry {
       produces: definition.produces === "preserve" ? "preserve" : Object.freeze([...definition.produces]),
     });
     const { schema, execute } = definition;
+    // Capture a private JSON snapshot so consumer mutations cannot change editor defaults.
+    let initialConfig: JsonValue | undefined;
+    if (definition.defaultConfig !== undefined) {
+      const raw = z.json().parse(definition.defaultConfig);
+      const parsed = schema.safeParse(raw);
+      if (!parsed.success) throw new TypeError(`Invalid default configuration for ${metadata.id}.`);
+      initialConfig = raw;
+    }
     this.byId.set(metadata.id, Object.freeze({
       metadata,
       schema,
+      createDefaultConfig(): JsonValue {
+        if (initialConfig !== undefined) return structuredClone(initialConfig);
+        const parsed = schema.safeParse({});
+        if (!parsed.success) throw new WorkflowError("INVALID_CONFIG", `No initial configuration for ${metadata.name}.`);
+        // Defaults are schema INPUT, not transformed output: preparation may transform it later.
+        return {};
+      },
       prepare(raw: unknown): PreparedTool {
         const parsed = schema.safeParse(raw);
         if (!parsed.success) {
