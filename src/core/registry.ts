@@ -84,5 +84,5 @@ export class ToolRegistry {
   list(): readonly RegisteredTool[] { return [...this.byId.values()]; }
 }
 
-/** M1 exposes no unfinished tools. M2 will add real processing adapters. */
+/** Empty framework-independent registry. The browser composition root registers concrete tools. */
 export function createToolRegistry(): ToolRegistry { return new ToolRegistry(); }

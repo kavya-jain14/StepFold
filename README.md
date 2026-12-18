@@ -2,7 +2,7 @@
 
 Local-first, browser-based visual automation for everyday file tasks.
 
-**Development status:** Foundation and core engine only; no public processing tools or production interface yet.
+**Development status:** M0–M2 implemented. The real resize → convert → ZIP pipeline is accessible through a temporary, gated development harness. No public processing interface yet.
 
 ## Local development
 
@@ -27,7 +27,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-The E2E suite starts the built app and enables the development-only worker probe. To inspect it manually, run `STEPFOLD_WORKER_SMOKE=1 npm run dev` and open `/dev/worker`. The probe calculates a real SHA-256 digest in a module worker with a transferred buffer; this is an integration check, not a user-facing tool.
+The E2E suite starts the built app and enables the development-only worker probe and pipeline harness. To test the image workflow locally, run `STEPFOLD_PIPELINE_SMOKE=1 npm run dev` then open `http://localhost:3000/dev/pipeline`. Supported input formats are static PNG, JPEG and WebP (50 files maximum). To inspect it manually, run `STEPFOLD_WORKER_SMOKE=1 npm run dev` and open `/dev/worker`. The probe calculates a real SHA-256 digest in a module worker with a transferred buffer; this is an integration check, not a user-facing tool.
 
 See [architecture](docs/architecture.md) for boundaries and milestone decisions.
 

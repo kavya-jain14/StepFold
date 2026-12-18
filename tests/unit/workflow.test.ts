@@ -25,7 +25,7 @@ function registry() {
 }
 
 describe("registry and versioned workflow", () => {
-  it("does not claim unfinished production tools", () => expect(createToolRegistry().list()).toEqual([]));
+  it("creates an empty framework-independent registry", () => expect(createToolRegistry().list()).toEqual([]));
   it("rejects duplicate registrations and invalid metadata", () => {
     const r = registry();
     expect(() => r.register(definition)).toThrow(/Duplicate tool ID/);
