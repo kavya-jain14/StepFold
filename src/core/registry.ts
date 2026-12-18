@@ -1,0 +1,88 @@
+import type { z } from "zod";
+import type { Artifact, ArtifactDraft, ArtifactKind } from "./artifacts";
+import { WorkflowError } from "./errors";
+
+export const TOOL_ID = /^[a-z][a-z0-9-]{0,63}$/;
+
+export interface ToolMetadata {
+  readonly id: string;
+  readonly name: string;
+  readonly description: string;
+  readonly accepts: "*" | readonly ArtifactKind[];
+  readonly produces: "preserve" | readonly ArtifactKind[];
+}
+
+export interface ToolContext {
+  readonly signal: AbortSignal;
+  /** Only current step input IDs may be read. */
+  read(id: string): Blob;
+  /** Fraction in [0, 1]. Invalid updates are ignored. */
+  reportProgress(fraction: number): void;
+}
+
+export interface ToolDefinition<Config> extends ToolMetadata {
+  readonly schema: z.ZodType<Config>;
+  execute(inputs: readonly Artifact[], config: Config, context: ToolContext): Promise<readonly ArtifactDraft[]>;
+}
+
+export interface PreparedTool {
+  readonly metadata: ToolMetadata;
+  execute(inputs: readonly Artifact[], context: ToolContext): Promise<readonly ArtifactDraft[]>;
+}
+
+export interface RegisteredTool {
+  readonly metadata: ToolMetadata;
+  readonly schema: z.ZodType<unknown>;
+  prepare(config: unknown): PreparedTool;
+}
+
+const KINDS = new Set<ArtifactKind>(["image", "pdf", "zip", "file"]);
+
+function validateKinds(values: readonly ArtifactKind[]): void {
+  if (values.length === 0 || new Set(values).size !== values.length || values.some((value) => !KINDS.has(value))) {
+    throw new TypeError("Tool types must be nonempty, unique and supported.");
+  }
+}
+
+/** Schema/execute types are paired in a closure; heterogeneous storage needs no any. */
+export class ToolRegistry {
+  private readonly byId = new Map<string, RegisteredTool>();
+
+  register<Config>(definition: ToolDefinition<Config>): void {
+    if (!TOOL_ID.test(definition.id) || !definition.name.trim() || !definition.description.trim()) {
+      throw new TypeError("Invalid tool metadata.");
+    }
+    if (this.byId.has(definition.id)) throw new TypeError(`Duplicate tool ID: ${definition.id}`);
+    if (definition.accepts !== "*") validateKinds(definition.accepts);
+    if (definition.produces !== "preserve") validateKinds(definition.produces);
+    const metadata: ToolMetadata = Object.freeze({
+      id: definition.id, name: definition.name, description: definition.description,
+      accepts: definition.accepts === "*" ? "*" : Object.freeze([...definition.accepts]),
+      produces: definition.produces === "preserve" ? "preserve" : Object.freeze([...definition.produces]),
+    });
+    const { schema, execute } = definition;
+    this.byId.set(metadata.id, Object.freeze({
+      metadata,
+      schema,
+      prepare(raw: unknown): PreparedTool {
+        const parsed = schema.safeParse(raw);
+        if (!parsed.success) {
+          const detail = parsed.error.issues.map((issue) => `${issue.path.join(".") || "config"}: ${issue.message}`).join("; ");
+          throw new WorkflowError("INVALID_CONFIG", `Invalid configuration for ${metadata.name}: ${detail}`);
+        }
+        return { metadata, execute: (inputs, context) => execute(inputs, parsed.data, context) };
+      },
+    }));
+  }
+
+  get(id: string): RegisteredTool {
+    const tool = this.byId.get(id);
+    if (!tool) throw new WorkflowError("UNKNOWN_TOOL", `Unknown or unavailable tool: ${id}`);
+    return tool;
+  }
+
+  list(): readonly RegisteredTool[] { return [...this.byId.values()]; }
+}
+
+/** M1 exposes no unfinished tools. M2 will add real processing adapters. */
+export function createToolRegistry(): ToolRegistry { return new ToolRegistry(); }
