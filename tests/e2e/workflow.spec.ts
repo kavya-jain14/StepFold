@@ -91,7 +91,10 @@ test("pointer drag and accessible buttons reorder operations without losing thei
   await page.mouse.down();
   await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2 - 10, { steps: 2 });
   await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2, { steps: 12 });
+  // dnd-kit PointerSensor keeps its document click suppressor for 50 ms after drop.
+  // Let that intentional ghost-click guard detach before testing a separate button click.
   await page.mouse.up();
+  await page.waitForTimeout(100);
   await expect(operations(page).getByRole("heading")).toHaveText(["1. Convert image", "2. Resize image", "3. Create ZIP"]);
   await expect(operation(page, "Convert image").getByLabel("Output format")).toHaveValue("image/jpeg");
   await operation(page, "Resize image").getByRole("button", { name: "Move Resize image up" }).click();
