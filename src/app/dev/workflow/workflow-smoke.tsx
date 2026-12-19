@@ -22,6 +22,7 @@ function SortableOperation({ step, index, session, disabled, previous, next, act
   const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition } = useSortable({ id: step.id, disabled });
   return <li ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }}>
     <h3>{index + 1}. {tool.metadata.name}</h3>
+    <p>{tool.metadata.description}</p>
     <button ref={setActivatorNodeRef} type="button" {...attributes} {...listeners} disabled={disabled} aria-label={`Drag ${tool.metadata.name}`}>Drag to reorder</button>{" "}
     <button type="button" disabled={disabled || previous === undefined} onClick={() => previous && act(() => session.moveStep(step.id, previous))} aria-label={`Move ${tool.metadata.name} up`}>Up</button>{" "}
     <button type="button" disabled={disabled || next === undefined} onClick={() => next && act(() => session.moveStep(step.id, next))} aria-label={`Move ${tool.metadata.name} down`}>Down</button>{" "}

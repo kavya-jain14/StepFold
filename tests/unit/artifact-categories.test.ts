@@ -12,7 +12,7 @@ describe("extensible artifact categories", () => {
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       "text/plain",
     ].map(classifyMime)).toEqual(ARTIFACT_KINDS);
-    expect(createBrowserToolRegistry().list().map(({ metadata }) => metadata.id)).toEqual(["image-resize", "image-convert", "create-zip"]);
+    expect(createBrowserToolRegistry().list().map(({ metadata }) => metadata.id)).toEqual(["image-resize", "image-convert", "create-zip", "images-to-pdf", "pdf-merge", "pdf-split", "pdf-reorder"]);
   });
 
   it("uses the same engine planning contract for future cross-category tools with no engine changes", () => {

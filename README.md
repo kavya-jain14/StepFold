@@ -2,7 +2,7 @@
 
 Local-first, browser-based visual automation for everyday file tasks.
 
-**Development status:** M0–M3 implemented. A real local resize → convert → ZIP pipeline and dynamic workflow session are available through temporary, gated development harnesses. Working name; no public processing interface yet.
+**Development status:** M0–M3 implemented; M4 PDF slice implemented. A real local resize → convert → ZIP pipeline and dynamic workflow session are available through temporary, gated development harnesses. Images-to-PDF, PDF merge, split and page reordering also run locally in workers. Working name; no public processing interface yet.
 
 ## Local development
 
@@ -34,3 +34,5 @@ To exercise dynamic operations, run `STEPFOLD_WORKFLOW_SMOKE=1 npm run dev` then
 See [architecture](docs/architecture.md) for boundaries and milestone decisions, and [product roadmap](docs/product-roadmap.md) for the locked V1 scope and long-term direction.
 
 For a preinstalled Chromium, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to its executable path when running the E2E tests. See [verification and scope](docs/verification.md).
+
+PDF tools support basic, unencrypted documents without interactive forms. Split creates consecutive page groups; reorder accepts `reverse` or a complete page permutation such as `3,1,2`. See [PDF processing limits](docs/architecture.md#m4-pdf-processing-slice) before testing important documents. Remaining M4 tools, persistence and production UI are still pending.
