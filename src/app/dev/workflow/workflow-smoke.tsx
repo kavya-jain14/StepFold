@@ -7,7 +7,19 @@ import { CSS } from "@dnd-kit/utilities";
 import type { Artifact, WorkflowStep } from "../../../core";
 import { useWorkflowExecution, useWorkflowSession, useWorkflowState } from "../../../features/workflow/hooks";
 import type { WorkflowSession } from "../../../features/workflow/session";
+import { canPreviewImage } from "../../../features/preview/image-preview";
+import { useImagePreview } from "../../../features/preview/hooks";
 import { ConfigControls } from "./config-controls";
+
+function OutputPreview({ session, id }: { session: WorkflowSession; id: string }) {
+  const preview = useImagePreview(session, id);
+  const [failed, setFailed] = useState(false);
+  if (failed || preview?.error) return <p role="alert">{preview?.error || "The browser could not decode this preview. The file is still available to download."}</p>;
+  if (!preview?.url) return <p role="status">Loading preview…</p>;
+  // Native image is intentional: object URLs must never pass through a server optimizer.
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={preview.url} alt="Selected output preview" width={Math.min(preview.width, 480)} onError={() => setFailed(true)} />;
+}
 
 function SortableOperation({ step, index, session, disabled, previous, next, act }: {
   step: Readonly<WorkflowStep>;
@@ -37,6 +49,7 @@ export default function WorkflowSmoke() {
   const inputs = useWorkflowState(session, (state) => state.inputs);
   const { execution, validation, outputs, busy, canRun, run, cancel } = useWorkflowExecution(session);
   const [actionError, setActionError] = useState("");
+  const [previewId, setPreviewId] = useState<string | null>(null);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates, scrollBehavior: "auto" }),
@@ -114,7 +127,12 @@ export default function WorkflowSmoke() {
     <h2>Outputs</h2>
     <ul aria-label="Output artifacts">
       {outputs.map((output) => <li key={output.id}>{output.name} ({output.size} bytes){" "}
-        <button type="button" onClick={() => download(output)}>Download {output.name}</button>
+        <button type="button" onClick={() => download(output)}>Download {output.name}</button>{" "}
+        {canPreviewImage(output.mimeType) && <button type="button" onClick={() => setPreviewId(output.id)}>Preview {output.name}</button>}
+        {previewId === output.id && <div>
+          <OutputPreview key={output.id} session={session} id={output.id} />
+          <button type="button" onClick={() => setPreviewId(null)}>Close preview</button>
+        </div>}
       </li>)}
     </ul>
     {outputs.length > 0 && <button type="button" disabled={busy} onClick={() => act(() => session.clearOutputs())}>Clear outputs</button>}

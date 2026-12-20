@@ -6,6 +6,7 @@ import {
   IMAGE_MIMES, imageOutputName, isImageMime, MAX_BATCH_FILES, MAX_BATCH_INPUT_BYTES,
   MAX_BATCH_OUTPUT_BYTES, MAX_IMAGE_BYTES, MAX_RESIZE_SIDE,
 } from "./formats";
+import { cropSchema, transformSchema, stripSchema, compressSchema, type CropConfig, type TransformConfig, type StripConfig, type CompressConfig } from "./operations";
 import type { ImageOperation, ImageRequest } from "./image.protocol";
 
 export const resizeSchema = z.strictObject({
@@ -45,8 +46,9 @@ async function processBatch(inputs: readonly Artifact[], operation: ImageOperati
       const result = await runWorkerTask<ImageRequest, Blob>(
         () => new Worker(new URL("../../workers/image.worker.ts", import.meta.url), { type: "module" }),
         { blob: context.read(input.id), operation }, context.signal,
+        (fraction) => context.reportProgress((index + fraction) / inputs.length),
       );
-      const expected = operation.type === "convert" ? operation.format : input.mimeType;
+      const expected = (operation.type === "convert" || operation.type === "compress") ? operation.format : input.mimeType;
       if (!(result instanceof Blob) || result.type !== expected || !isImageMime(result.type) || !result.size) {
         throw new WorkflowError("INVALID_OUTPUT", "Image worker returned an unexpected format or empty output.");
       }
@@ -74,4 +76,28 @@ export const convertTool: ToolDefinition<ConvertConfig> = {
   accepts: ["image"], produces: ["image"], schema: convertSchema,
   defaultConfig: { format: "image/webp", quality: 0.9 },
   execute: (inputs, config, context) => processBatch(inputs, { type: "convert", ...config }, context),
+};
+
+export const cropTool: ToolDefinition<CropConfig> = {
+  id: "image-crop", name: "Crop image", description: "Crop by percentages of each orientation-corrected image. The same rectangle applies to every file.",
+  accepts: ["image"], produces: ["image"], schema: cropSchema,
+  defaultConfig: { x: 0, y: 0, width: 100, height: 100, quality: 0.9 },
+  execute: (inputs, config, context) => processBatch(inputs, { type: "crop", ...config }, context),
+};
+export const transformTool: ToolDefinition<TransformConfig> = {
+  id: "image-transform", name: "Rotate and flip image", description: "Rotate clockwise in quarter turns, then flip along the resulting horizontal or vertical axes.",
+  accepts: ["image"], produces: ["image"], schema: transformSchema,
+  defaultConfig: { angle: "0", flipHorizontal: false, flipVertical: false, quality: 0.9 },
+  execute: (inputs, config, context) => processBatch(inputs, { type: "transform", ...config }, context),
+};
+export const stripTool: ToolDefinition<StripConfig> = {
+  id: "image-strip-metadata", name: "Strip image metadata", description: "Re-encode pixels in the same format, discarding source EXIF, GPS, comments and other metadata. JPEG/WebP may lose quality; browser-generated encoding metadata may remain.",
+  accepts: ["image"], produces: ["image"], schema: stripSchema, defaultConfig: { quality: 0.9 },
+  execute: (inputs, config, context) => processBatch(inputs, { type: "strip", ...config }, context),
+};
+export const compressTool: ToolDefinition<CompressConfig> = {
+  id: "image-compress", name: "Compress image", description: "Try up to nine JPEG/WebP quality levels without resizing. Zero target chooses the smallest tested result. Fails honestly if the target or size reduction cannot be achieved. JPEG uses a white background for transparency.",
+  accepts: ["image"], produces: ["image"], schema: compressSchema,
+  defaultConfig: { format: "image/webp", quality: 0.9, targetKiB: 0 },
+  execute: (inputs, config, context) => processBatch(inputs, { type: "compress", ...config }, context),
 };

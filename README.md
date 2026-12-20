@@ -2,7 +2,7 @@
 
 Local-first, browser-based visual automation for everyday file tasks.
 
-**Development status:** M0–M3 implemented; M4 PDF slice implemented. A real local resize → convert → ZIP pipeline and dynamic workflow session are available through temporary, gated development harnesses. Images-to-PDF, PDF merge, split and page reordering also run locally in workers. Working name; no public processing interface yet.
+**Development status:** M0–M4 implemented within the documented format/resource limits. A real local resize → convert → ZIP pipeline and dynamic workflow session are available through temporary, gated development harnesses. The registry includes image resize/crop/compression/conversion/rotation/flipping/metadata re-encoding, basic PDF operations, batch rename and ZIP. Static image outputs can be previewed locally. Working name; no public processing interface yet.
 
 ## Local development
 
@@ -35,4 +35,6 @@ See [architecture](docs/architecture.md) for boundaries and milestone decisions,
 
 For a preinstalled Chromium, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to its executable path when running the E2E tests. See [verification and scope](docs/verification.md).
 
-PDF tools support basic, unencrypted documents without interactive forms. Split creates consecutive page groups; reorder accepts `reverse` or a complete page permutation such as `3,1,2`. See [PDF processing limits](docs/architecture.md#m4-pdf-processing-slice) before testing important documents. Remaining M4 tools, persistence and production UI are still pending.
+PDF tools support basic, unencrypted documents without interactive forms. Split creates consecutive page groups; reorder accepts `reverse` or a complete page permutation such as `3,1,2`. See [PDF processing limits](docs/architecture.md#m4-pdf-processing-slice) before testing important documents. Persistence, public tool pages, production UI and deployment remain pending (M5–M7).
+
+Image crop uses percentages after orientation correction. Compression tries up to nine JPEG/WebP quality levels; a target of zero chooses the smallest tested result. A nonzero target must be met and the output must be smaller than the original, otherwise the step fails with the observed byte size. It never silently resizes. Batch rename supports `{name}` and `{n}` placeholders; output names are sanitized and deduplicated. Preview supports static PNG/JPEG/WebP only, one selected output at a time.

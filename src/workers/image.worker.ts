@@ -8,7 +8,7 @@ const worker = self as unknown as DedicatedWorkerGlobalScope;
 
 worker.onmessage = async ({ data }: MessageEvent<ImageRequest>) => {
   let reply: TaskReply<Blob>;
-  try { reply = { type: "result", value: await processImage(data) }; }
+  try { reply = { type: "result", value: await processImage(data, (fraction) => worker.postMessage({ type: "progress", fraction } satisfies TaskReply<never>)) }; }
   catch (error) {
     reply = {
       type: "error", code: error instanceof WorkflowError ? error.code : "TOOL_FAILED",
