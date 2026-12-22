@@ -11,5 +11,5 @@ test("production bundle executes a real module worker using transferred bytes", 
 test("development shell explicitly does not advertise unavailable tools", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "STEPFOLD" })).toBeVisible();
-  await expect(page.getByText("Public tools are not available yet.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Production interface is not ready.", { exact: false })).toBeVisible();
 });

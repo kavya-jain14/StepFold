@@ -22,7 +22,7 @@ export default defineConfig([
     languageOptions: { globals: globals.browser },
   },
   {
-    files: ["src/app/**/*.{ts,tsx}"],
+    files: ["src/**/*.{ts,tsx}"],
     extends: [next.configs["core-web-vitals"], hooks.configs.flat.recommended],
   },
 ]);

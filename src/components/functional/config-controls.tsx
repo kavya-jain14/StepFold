@@ -1,7 +1,7 @@
 "use client";
 
 import { z } from "zod";
-import type { JsonValue, RegisteredTool } from "../../../core";
+import type { JsonValue, RegisteredTool } from "../../core";
 
 /** Development-only generic controls derived from the registered validation schema. */
 export function ConfigControls({ tool, config, disabled, onChange }: {

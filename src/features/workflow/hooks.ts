@@ -1,14 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { WorkflowDefinition } from "../../core";
 import { useStore } from "zustand";
 import { createBrowserToolRegistry } from "../../tools/registry";
 import { createWorkflowSession, type WorkflowSession, type WorkflowSnapshot } from "./session";
 
 /** One local session per mounted editor. No global singleton and no persisted user files. */
-export function useWorkflowSession(): WorkflowSession {
+export function useWorkflowSession(initialWorkflow?: WorkflowDefinition): WorkflowSession {
   const [session] = useState(() => createWorkflowSession({ registry: createBrowserToolRegistry() }));
-  useEffect(() => () => session.reset(), [session]);
+  useEffect(() => {
+    if (initialWorkflow) session.loadWorkflow(initialWorkflow);
+    return () => session.reset();
+  }, [session, initialWorkflow]);
   return session;
 }
 

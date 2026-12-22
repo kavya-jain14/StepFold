@@ -8,18 +8,11 @@ import type { Artifact, WorkflowStep } from "../../../core";
 import { useWorkflowExecution, useWorkflowSession, useWorkflowState } from "../../../features/workflow/hooks";
 import type { WorkflowSession } from "../../../features/workflow/session";
 import { canPreviewImage } from "../../../features/preview/image-preview";
-import { useImagePreview } from "../../../features/preview/hooks";
-import { ConfigControls } from "./config-controls";
-
-function OutputPreview({ session, id }: { session: WorkflowSession; id: string }) {
-  const preview = useImagePreview(session, id);
-  const [failed, setFailed] = useState(false);
-  if (failed || preview?.error) return <p role="alert">{preview?.error || "The browser could not decode this preview. The file is still available to download."}</p>;
-  if (!preview?.url) return <p role="status">Loading preview…</p>;
-  // Native image is intentional: object URLs must never pass through a server optimizer.
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={preview.url} alt="Selected output preview" width={Math.min(preview.width, 480)} onError={() => setFailed(true)} />;
-}
+import { OutputPreview } from "../../../components/functional/output-preview";
+import { getWorkflowTemplates } from "../../../features/templates/templates";
+import { useWorkflowLibrary } from "../../../features/workflow-library/hooks";
+import { LibraryControls } from "./library-controls";
+import { ConfigControls } from "../../../components/functional/config-controls";
 
 function SortableOperation({ step, index, session, disabled, previous, next, act }: {
   step: Readonly<WorkflowStep>;
@@ -47,7 +40,10 @@ export default function WorkflowSmoke() {
   const session = useWorkflowSession();
   const workflow = useWorkflowState(session, (state) => state.workflow);
   const inputs = useWorkflowState(session, (state) => state.inputs);
-  const { execution, validation, outputs, busy, canRun, run, cancel } = useWorkflowExecution(session);
+  const { execution, validation, outputs, busy: executionBusy, canRun, run, cancel } = useWorkflowExecution(session);
+  const library = useWorkflowLibrary(session);
+  const busy = executionBusy || library.busy;
+  const [templates] = useState(() => getWorkflowTemplates(session.registry));
   const [actionError, setActionError] = useState("");
   const [previewId, setPreviewId] = useState<string | null>(null);
   const sensors = useSensors(
@@ -86,6 +82,13 @@ export default function WorkflowSmoke() {
   return <main>
     <h1>Development workflow editor</h1>
     <p><label>Workflow name <input value={workflow.name} maxLength={120} disabled={busy} onChange={(event) => act(() => session.setName(event.target.value))} /></label></p>
+    <LibraryControls library={library} templates={templates} disabled={busy} onExport={() => act(() => {
+      const json = library.exportJson();
+      const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+      const link = document.createElement("a"); link.href = url; link.download = "stepfold-workflow.json";
+      document.body.appendChild(link);
+      try { link.click(); } finally { link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
+    })} />
     <h2>Inputs</h2>
     <p><label>Input files <input type="file" multiple disabled={busy} onChange={addFiles} /></label></p>
     <ul aria-label="Input artifacts">
@@ -112,9 +115,9 @@ export default function WorkflowSmoke() {
       </SortableContext>
     </DndContext>
     {validation && <p data-testid="workflow-validation">{validation.message}</p>}
-    <button type="button" disabled={!canRun} onClick={() => { setActionError(""); void run().catch(() => { /* session exposes structured execution error */ }); }}>Run workflow</button>{" "}
+    <button type="button" disabled={!canRun || library.busy} onClick={() => { setActionError(""); void run().catch(() => { /* session exposes structured execution error */ }); }}>Run workflow</button>{" "}
     <button type="button" disabled={!busy || execution.phase === "cancelling"} onClick={cancel}>Cancel</button>{" "}
-    <button type="button" disabled={busy} onClick={() => act(() => session.reset())}>Reset workflow</button>
+    <button type="button" disabled={busy} onClick={() => act(() => { session.reset(); library.detach(); })}>Reset workflow</button>
     <p role="status" aria-label="Execution status">{execution.phase}</p>
     <progress aria-label="Workflow progress" value={execution.progress} max={1} />
     <ul aria-label="Step execution">
