@@ -137,6 +137,18 @@ describe("WorkflowEngine", () => {
     await expect(engine.execute({ workflow, inputIds, onEvent: () => { throw Error("observer"); } })).resolves.toMatchObject({ outputs: expect.any(Array) });
   });
 
+  it("does not resolve successfully when completion observer cancels the run", async () => {
+    const { engine, store, workflow, inputIds } = setup();
+    const controller = new AbortController();
+    const events: ExecutionEvent[] = [];
+    await expect(engine.execute({ workflow, inputIds, signal: controller.signal, onEvent(event) {
+      events.push(event);
+      if (event.type === "completed") controller.abort();
+    } })).rejects.toMatchObject({ code: "CANCELLED" });
+    expect(store.count).toBe(2);
+    expect(events.at(-1)?.type).toBe("cancelled");
+  });
+
   it("prevents tools reading artifacts outside their current inputs", async () => {
     const { registry, engine, store, workflow, inputIds } = setup();
     const [secret] = store.addMany([{ name: "other.txt", blob: new Blob(["private"]) }]);

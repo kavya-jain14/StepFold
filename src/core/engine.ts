@@ -89,6 +89,7 @@ export class WorkflowEngine {
       checkCancelled(signal);
       const outputs = Object.freeze(current);
       emit({ type: "completed", outputs });
+      checkCancelled(signal);
       return { outputs };
     } catch (cause) {
       this.store.deleteMany([...owned]);
