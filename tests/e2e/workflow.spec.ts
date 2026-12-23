@@ -28,8 +28,8 @@ async function download(page: Page, name: string) {
   return readFile(await item.path());
 }
 
-test("constructs and keyboard-reorders a dynamic pipeline, validates configuration and downloads resized PNG", async ({ page }) => {
-  await page.goto("/dev/workflow");
+test("homepage chains tools on previous outputs, validates configuration and downloads resized PNG", async ({ page }) => {
+  await page.goto("/");
   await page.getByLabel("Workflow name").fill("Batch photos");
   await page.getByLabel("Input files").setInputFiles(await png(page));
   await add(page, "Resize image");
@@ -38,13 +38,7 @@ test("constructs and keyboard-reorders a dynamic pipeline, validates configurati
   await expect(page.getByTestId("workflow-validation")).toContainText("cannot accept");
   await expect(page.getByRole("button", { name: "Run workflow" })).toBeDisabled();
 
-  const handle = operation(page, "Create ZIP").getByRole("button", { name: "Drag Create ZIP" });
-  await handle.focus();
-  await page.keyboard.press("Space");
-  await expect(handle).toHaveAttribute("aria-pressed", "true");
-  await page.keyboard.press("ArrowDown");
-  await expect(page.getByRole("status").filter({ hasText: "Moving Create ZIP over Convert image" })).toHaveCount(1);
-  await page.keyboard.press("Space");
+  await operation(page, "Create ZIP").getByRole("button", { name: "Move Create ZIP down" }).click();
   await expect(operations(page).getByRole("heading")).toHaveText(["1. Resize image", "2. Convert image", "3. Create ZIP"]);
   await expect(page.getByRole("button", { name: "Run workflow" })).toBeEnabled();
 

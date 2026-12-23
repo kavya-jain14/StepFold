@@ -8,8 +8,12 @@ test("production bundle executes a real module worker using transferred bytes", 
   );
 });
 
-test("development shell explicitly does not advertise unavailable tools", async ({ page }) => {
+test("homepage opens the workflow editor with individual tools secondary", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "STEPFOLD" })).toBeVisible();
-  await expect(page.getByText("Production interface is not ready.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Build a workflow" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Run workflow" })).toBeDisabled();
+  await page.getByRole("link", { name: "Browse individual tools" }).click();
+  await page.getByRole("link", { name: "Build a multi-tool workflow" }).click();
+  await expect(page.getByLabel("Input files")).toBeVisible();
 });

@@ -1,18 +1,19 @@
 "use client";
 
 import { useState, type ChangeEvent } from "react";
+import Link from "next/link";
 import { DndContext, KeyboardSensor, MeasuringStrategy, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import type { Artifact, WorkflowStep } from "../../../core";
-import { useWorkflowExecution, useWorkflowSession, useWorkflowState } from "../../../features/workflow/hooks";
-import type { WorkflowSession } from "../../../features/workflow/session";
-import { canPreviewImage } from "../../../features/preview/image-preview";
-import { OutputPreview } from "../../../components/functional/output-preview";
-import { getWorkflowTemplates } from "../../../features/templates/templates";
-import { useWorkflowLibrary } from "../../../features/workflow-library/hooks";
+import type { Artifact, WorkflowStep } from "../../core";
+import { useWorkflowExecution, useWorkflowSession, useWorkflowState } from "../../features/workflow/hooks";
+import type { WorkflowSession } from "../../features/workflow/session";
+import { canPreviewImage } from "../../features/preview/image-preview";
+import { OutputPreview } from "./output-preview";
+import { getWorkflowTemplates } from "../../features/templates/templates";
+import { useWorkflowLibrary } from "../../features/workflow-library/hooks";
 import { LibraryControls } from "./library-controls";
-import { ConfigControls } from "../../../components/functional/config-controls";
+import { ConfigControls } from "./config-controls";
 
 function SortableOperation({ step, index, session, disabled, previous, next, act }: {
   step: Readonly<WorkflowStep>;
@@ -36,7 +37,7 @@ function SortableOperation({ step, index, session, disabled, previous, next, act
   </li>;
 }
 
-export default function WorkflowSmoke() {
+export default function WorkflowEditor() {
   const session = useWorkflowSession();
   const workflow = useWorkflowState(session, (state) => state.workflow);
   const inputs = useWorkflowState(session, (state) => state.inputs);
@@ -80,7 +81,11 @@ export default function WorkflowSmoke() {
     });
   }
   return <main>
-    <h1>Development workflow editor</h1>
+    <h1>STEPFOLD</h1>
+    <h2>Build a workflow</h2>
+    <p>Upload files once, then add tools in order. Each tool processes the previous tool’s output. Download the final results.</p>
+    <p>Files are processed locally in your browser. Rerunning applies the whole workflow to your original uploads.</p>
+    <p><Link href="/tools">Browse individual tools</Link></p>
     <p><label>Workflow name <input value={workflow.name} maxLength={120} disabled={busy} onChange={(event) => act(() => session.setName(event.target.value))} /></label></p>
     <LibraryControls library={library} templates={templates} disabled={busy} onExport={() => act(() => {
       const json = library.exportJson();
@@ -99,7 +104,7 @@ export default function WorkflowSmoke() {
     <button type="button" disabled={busy || !inputs.length} onClick={() => act(() => session.clearInputs())}>Clear inputs</button>
     <h2>Operations</h2>
     {tools.map(({ metadata }) => <button type="button" key={metadata.id} disabled={busy} onClick={() => act(() => session.addStep(metadata.id))}>Add {metadata.name}</button>)}
-    <DndContext id="dev-workflow" sensors={sensors} collisionDetection={closestCenter} onDragEnd={drop}
+    <DndContext id="workflow" sensors={sensors} collisionDetection={closestCenter} onDragEnd={drop}
       measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
       accessibility={{ announcements: {
         onDragStart: ({ active }) => `Picked up ${operationName(active.id)}.`,

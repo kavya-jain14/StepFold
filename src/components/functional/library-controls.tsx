@@ -1,6 +1,6 @@
 "use client";
-import type { WorkflowLibrary } from "../../../features/workflow-library/hooks";
-import type { WorkflowTemplate } from "../../../features/templates/templates";
+import type { WorkflowLibrary } from "../../features/workflow-library/hooks";
+import type { WorkflowTemplate } from "../../features/templates/templates";
 
 export function LibraryControls({ library, templates, disabled, onExport }: {
   library: WorkflowLibrary; templates: readonly WorkflowTemplate[]; disabled: boolean; onExport(): void;
