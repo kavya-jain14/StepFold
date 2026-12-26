@@ -25,6 +25,13 @@ describe("image operation validation and geometry", () => {
 });
 
 describe("bounded compression selection", () => {
+  it("allows a target-only conversion to grow a tiny input while meeting the byte ceiling", async () => {
+    const encode = vi.fn(async () => blob(500));
+    expect((await compressImage(100, { ...config, targetKiB: 1, targetOnly: true }, encode)).size).toBe(500);
+    expect(encode).toHaveBeenCalledTimes(1);
+    expect(compressSchema.safeParse({ ...config, targetOnly: true }).success).toBe(false);
+    await expect(compressImage(100, { ...config, targetKiB: 0.1, targetOnly: true }, encode)).rejects.toThrow(/Could not reach/);
+  });
   it("keeps the smallest tested output despite nonmonotonic encoder results", async () => {
     const sizes = [900, 800, 500, 650, 700, 600, 710, 900, 850];
     const encode = vi.fn(async () => blob(sizes.shift()!));

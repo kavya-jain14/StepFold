@@ -10,7 +10,7 @@ test("production bundle executes a real module worker using transferred bytes", 
 
 test("homepage opens the workflow editor with individual tools secondary", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "STEPFOLD" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "One upload. Several tools. One finished file." })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Build a workflow" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Run workflow" })).toBeDisabled();
   await page.getByRole("link", { name: "Browse individual tools" }).click();

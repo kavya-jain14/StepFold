@@ -15,13 +15,13 @@ export async function compressImage(
     if (!result.size || result.type !== config.format) throw new WorkflowError("INVALID_OUTPUT", "The browser did not encode the requested compression format.");
     if (!smallest || result.size < smallest.size) smallest = result;
     reportProgress((i + 1) / attempts);
-    // Descending quality: return the highest tested quality meeting both promises.
-    if (target > 0 && result.size <= target && result.size < sourceBytes) return result;
+    // Target workflows promise a byte ceiling; ordinary compression also promises a reduction.
+    if (target > 0 && result.size <= target && (config.targetOnly || result.size < sourceBytes)) return result;
     if (config.quality === 0.1) break;
   }
   if (target > 0 && smallest!.size > target) {
     throw new WorkflowError("TOOL_FAILED", `Could not reach ${target} bytes at the tested qualities. Smallest result was ${smallest!.size} bytes; dimensions were kept unchanged.`);
   }
-  if (smallest!.size >= sourceBytes) throw new WorkflowError("TOOL_FAILED", `No smaller output found. Smallest result was ${smallest!.size} bytes; original is ${sourceBytes} bytes. Try another format or resize first.`);
+  if (!config.targetOnly && smallest!.size >= sourceBytes) throw new WorkflowError("TOOL_FAILED", `No smaller output found. Smallest result was ${smallest!.size} bytes; original is ${sourceBytes} bytes. Try another format or resize first.`);
   return smallest!;
 }

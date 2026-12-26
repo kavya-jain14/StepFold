@@ -27,7 +27,7 @@ export function LibraryControls({ library, templates, disabled, onExport }: {
     {library.unreadable > 0 && <p role="alert">{library.unreadable} saved record(s) could not be read. They have been preserved, not deleted.</p>}
     {library.error && <p role="alert">{library.error}</p>}
     <p role="status" aria-label="Workflow library status">{library.busy ? "Working…" : library.message}</p>
-    <h2>Templates</h2>
+    <h2 id="templates">Templates</h2>
     <ul aria-label="Workflow templates">{templates.map((template) => <li key={template.id}>
       <button type="button" disabled={disabled} onClick={() => void library.loadTemplate(template.workflow)}>Use {template.name}</button>
       <p>{template.description}</p>

@@ -21,7 +21,8 @@ export const compressSchema = z.strictObject({
   format: z.enum(["image/jpeg", "image/webp"]).describe("Compression format"),
   quality: z.number().min(0.1).max(1).default(0.9).describe("Maximum encoding quality"),
   targetKiB: z.number().min(0).max(32768).default(0).describe("Target KiB (0 = smallest tested output)"),
-});
+  targetOnly: z.boolean().optional().describe("Accept any output within the target, even if larger than the input"),
+}).refine((config) => !config.targetOnly || config.targetKiB > 0, "Target-only mode requires a positive size limit.");
 export type CropConfig = z.infer<typeof cropSchema>;
 export type TransformConfig = z.infer<typeof transformSchema>;
 export type StripConfig = z.infer<typeof stripSchema>;

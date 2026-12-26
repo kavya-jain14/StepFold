@@ -30,11 +30,13 @@ async function download(page: Page, name: string) {
 
 test("homepage chains tools on previous outputs, validates configuration and downloads resized PNG", async ({ page }) => {
   await page.goto("/");
+  await page.getByText("Customize steps", { exact: true }).click();
   await page.getByLabel("Workflow name").fill("Batch photos");
   await page.getByLabel("Input files").setInputFiles(await png(page));
   await add(page, "Resize image");
-  await add(page, "Create ZIP");
   await add(page, "Convert image");
+  await add(page, "Create ZIP");
+  await operation(page, "Create ZIP").getByRole("button", { name: "Move Create ZIP up" }).click();
   await expect(page.getByTestId("workflow-validation")).toContainText("cannot accept");
   await expect(page.getByRole("button", { name: "Run workflow" })).toBeDisabled();
 
